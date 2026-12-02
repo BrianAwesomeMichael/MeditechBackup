@@ -47,7 +47,8 @@ public static class Program
             var hub = app.Services.GetRequiredService<StatusHub>();
             ui.Update = Meditech.Updates.AppUpdate.Start("MeditechBackup", typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.0.0",
                 isIdle: () => hub.Current == null, info: hub.Info, warn: hub.Warn,
-                exitApp: ui.ExitForUpdate, whenIdle: "between backup jobs");
+                exitApp: ui.ExitForUpdate, whenIdle: "between backup jobs",
+                updated: v => ui.Balloon("Meditech Backup was updated", $"Now on version {v}. Backups carry on."));
             Application.Run(ui);
         }
         try { app.StopAsync(TimeSpan.FromSeconds(20)).GetAwaiter().GetResult(); } catch { }

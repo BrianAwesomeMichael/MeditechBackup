@@ -136,6 +136,12 @@ public sealed class DesktopUi : ApplicationContext
         t.Start();
     }
 
+    /// <summary>A tray notification; safe from any thread.</summary>
+    public void Balloon(string title, string text)
+    {
+        try { _window.BeginInvoke(() => _tray.ShowBalloonTip(8000, title, text, ToolTipIcon.Info)); } catch { }
+    }
+
     /// <summary>The update's installer has started: close tidily (saves state, stops the current step) so it
     /// can replace the exe. The installer starts the new version.</summary>
     public void ExitForUpdate()
