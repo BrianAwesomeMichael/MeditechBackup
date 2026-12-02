@@ -26,6 +26,7 @@ public static class Program
 
         if (isService)
         {
+            app.Services.GetRequiredService<StatusHub>().Info("Running as a Windows service: automatic updates are off (install new versions by hand).");
             app.Run();
             return 0;
         }
@@ -40,7 +41,15 @@ public static class Program
             return 2;
         }
         using (var ui = new DesktopUi(app.Services, cfg, startHidden: args.Contains("--minimized", StringComparer.OrdinalIgnoreCase)))
+        {
+            // Automatic updates from GitHub (..\..\MeditechUpdater\lib). Only between jobs; the installer closes
+            // this copy (ExitForUpdate) and starts the new one. Not when running as a Windows service.
+            var hub = app.Services.GetRequiredService<StatusHub>();
+            ui.Update = Meditech.Updates.AppUpdate.Start("MeditechBackup", typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.0.0",
+                isIdle: () => hub.Current == null, info: hub.Info, warn: hub.Warn,
+                exitApp: ui.ExitForUpdate, whenIdle: "between backup jobs");
             Application.Run(ui);
+        }
         try { app.StopAsync(TimeSpan.FromSeconds(20)).GetAwaiter().GetResult(); } catch { }
         return 0;
     }

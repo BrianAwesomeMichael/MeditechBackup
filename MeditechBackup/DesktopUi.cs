@@ -49,6 +49,7 @@ public sealed class DesktopUi : ApplicationContext
         menu.Items.Add("Open log folder", null, (_, _) => OpenPath(Path.Combine(AppContext.BaseDirectory, "logs")));
         menu.Items.Add("Open in web browser", null, (_, _) => OpenPath(Url));
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Check for updates", null, (_, _) => CheckForUpdates());
         menu.Items.Add("Exit (stops backups)", null, (_, _) => ConfirmExit());
         menu.Opening += (_, _) =>
         {
@@ -122,6 +123,26 @@ public sealed class DesktopUi : ApplicationContext
     }
 
     public bool Exiting => _exiting;
+
+    /// <summary>Automatic updates (Program.Main sets it; null when it isn't running).</summary>
+    public Meditech.Updates.AppUpdate? Update { get; set; }
+
+    private void CheckForUpdates()
+    {
+        if (Update == null) { _tray.ShowBalloonTip(5000, "Meditech Backup", "Automatic updates aren't running.", ToolTipIcon.Info); return; }
+        Update.CheckNow();
+        var t = new System.Windows.Forms.Timer { Interval = 10000 };
+        t.Tick += (_, _) => { t.Stop(); t.Dispose(); _tray.ShowBalloonTip(8000, "Meditech Backup updates", Update.Status, ToolTipIcon.Info); };
+        t.Start();
+    }
+
+    /// <summary>The update's installer has started: close tidily (saves state, stops the current step) so it
+    /// can replace the exe. The installer starts the new version.</summary>
+    public void ExitForUpdate()
+    {
+        if (_exiting) return;
+        try { _window.BeginInvoke(ExitNow); } catch { }
+    }
 
     private void ExitNow()
     {

@@ -5,7 +5,8 @@ to one or two local drives on the backup PC. It replaces adding bvckup2 jobs by 
 
 | What | Where |
 |---|---|
-| Program to install | `dist\MeditechBackup.exe` (one file, no .NET install needed, Windows 10 or newer, 64-bit; not in git: build it) |
+| Program to install | `dist\installer\MeditechBackup-Setup-<version>.exe`, or http://192.168.1.201/Meditech/updates/apps/MeditechBackup/MeditechBackup-Setup.exe (no admin or .NET install needed, Windows 10 or newer, 64-bit; not in git: build it) |
+| Updates | Automatic, from GitHub, between backup jobs (see [Updates](#updates)) |
 | Source code | https://github.com/BrianAwesomeMichael/MeditechBackup: `MeditechBackup\` (C#, .NET 9) |
 | Status + settings on 201 | `http://192.168.1.201/Meditech/admin.php?view=backup_service` |
 | On the backup PC | A window + tray icon (same page as the admin tab, plus **This PC** settings). Also `http://<backup-pc-ip>:8099/` from any browser |
@@ -72,7 +73,8 @@ Restoring is a plain copy back out of these folders. Nothing is packed or encode
 
 ## Install on the backup PC
 
-1. Make a folder, e.g. `C:\MeditechBackup\`, and copy `MeditechBackup.exe` into it. Run it.
+1. Run `MeditechBackup-Setup-<version>.exe` and keep the folder `C:\MeditechBackup` (or pick the folder an older,
+   hand-copied `MeditechBackup.exe` is in: its `MeditechBackup.json` and logs are kept). It starts straight away.
 2. A window opens on the **This PC** tab. Enter the drives (`E:` and `G:`) and the backup folder (`Backups`), press
    **Check** to see what's in those folders, then **Save**. Backups start straight away, with no restart.
    (These settings live in `MeditechBackup.json` next to the exe. Editing that file by hand also works and is picked up within a minute.)
@@ -88,6 +90,7 @@ Restoring is a plain copy back out of these folders. Nothing is packed or encode
      sc start MeditechBackup
      ```
      Use an account that can reach the shares. The default LocalSystem account usually **can't** see network shares.
+     A service doesn't update itself: stop it, run the new installer (or copy the exe), start it.
 5. The window uses the Microsoft Edge WebView2 Runtime, which Windows 10/11 normally already has. If it's missing,
    the window offers a button to open the same page in the web browser instead.
 6. To view the status page from other PCs, allow the port once (admin prompt):
@@ -99,12 +102,33 @@ Restoring is a plain copy back out of these folders. Nothing is packed or encode
 
 Logs are in `logs\backup-YYYY-MM-DD.log` next to the exe and are kept for 60 days.
 
+## Updates
+
+The program updates itself from GitHub Releases with the shared Meditech update code
+(`..\MeditechUpdater\lib\MeditechUpdate.cs`, see that README):
+
+- **When:** a minute after it starts, then every 6 hours, it checks for a newer version. **Check for updates** in the
+  tray menu checks straight away.
+- **How:** it downloads it and checks its signature. Then, when no job is running, it closes itself (saving its state)
+  and the installer puts the new exe in place and starts it again in the tray.
+- **Log:** every step is in the log as `Updates: ...`.
+- **Not as a service:** running as a Windows service, it doesn't update itself.
+
+Publishing a new version (on the build PC):
+```
+.\publish-update.ps1                         # next version, e.g. 1.3.0 -> 1.3.1
+.\publish-update.ps1 -Notes "What changed"
+.\publish-update.ps1 -SetRollout paused      # stop offering the newest version
+```
+It bumps `<Version>` in the csproj, builds the exe and installer, signs and publishes it. If `status.js`, `status.css`
+or the PHP changed, copy `server\backupService\*` (not `data\`) to `J:\htdocs\Meditech\backupService\` too.
+
 ## Building
 
 ```
-cd MeditechBackup
-dotnet publish -c Release -o ..\dist
+.\build-installer.ps1             # dist\MeditechBackup.exe + dist\installer\MeditechBackup-Setup-<version>.exe
 ```
+Builds embed the read-only GitHub token (see `..\MeditechUpdater\README.md`); without it the exe works but doesn't update.
 The status page's `status.js` / `status.css` are built into the exe from `server\backupService\`.
 After editing them, copy `server\backupService\*` (not `data\`) to `J:\htdocs\Meditech\backupService\` and rebuild the
 exe, so the admin tab and the local page match.

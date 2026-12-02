@@ -10,7 +10,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>MeditechBackup</RootNamespace>
     <AssemblyName>MeditechBackup</AssemblyName>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <InvariantGlobalization>true</InvariantGlobalization>
     <ServerGarbageCollection>false</ServerGarbageCollection>
 
@@ -42,5 +42,8 @@
     <Content Remove="wwwroot\**" />
     <None Include="MeditechBackup.example.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <!-- Automatic updates from GitHub Releases (shared with the other Meditech programs; builds in the read-only token). -->
+  <Import Project="..\..\MeditechUpdater\lib\MeditechUpdate.targets" />
 
 </Project>
